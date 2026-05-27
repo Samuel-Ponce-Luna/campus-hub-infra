@@ -1,12 +1,13 @@
 # Campus Hub Infra
 
-Repositorio de infraestructura para ejecutar la practica completa con una arquitectura realista: gateway, tres microservicios, una base de datos por microservicio y servicios de soporte.
+Repositorio de infraestructura para ejecutar la practica completa con una arquitectura realista: frontend, gateway, tres microservicios, una base de datos por microservicio y servicios de soporte.
 
 ## Servicios Docker
 
 | Servicio | Puerto host | Responsabilidad |
 | --- | --- | --- |
-| `edge-proxy` | `8080` | Entrada unica Nginx hacia el gateway |
+| `edge-proxy` | `8080` | Entrada unica Nginx para frontend y API |
+| `frontend` | interno `80` | Interfaz React funcional |
 | `gateway` | `3000` | API REST y autenticacion JWT |
 | `students-ms` | interno `3011` | Microservicio TCP de estudiantes |
 | `students-db` | `5433` | Postgres aislado para estudiantes |
@@ -22,6 +23,7 @@ Repositorio de infraestructura para ejecutar la practica completa con una arquit
 ```mermaid
 flowchart LR
   C["Cliente HTTP"] --> P["Nginx edge-proxy :8080"]
+  P --> F["Frontend React"]
   P --> G["Gateway NestJS :3000"]
   G --> S["students-ms TCP :3011"]
   G --> K["courses-ms TCP :3012"]
@@ -47,6 +49,12 @@ La API queda disponible en:
 
 ```text
 http://localhost:8080/api/v1
+```
+
+El frontend queda disponible en:
+
+```text
+http://localhost:8080
 ```
 
 Adminer queda disponible en:
@@ -90,6 +98,7 @@ La entrega esta pensada como cinco repositorios independientes:
 3. `campus-hub-courses-ms`
 4. `campus-hub-enrollments-ms`
 5. `campus-hub-infra`
+6. `campus-hub-frontend`
 
 Si tienes GitHub CLI autenticado y la organizacion creada, puedes publicar todos con:
 

@@ -10,6 +10,7 @@ $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $repositories = @(
+  "campus-hub-frontend",
   "campus-hub-gateway",
   "campus-hub-students-ms",
   "campus-hub-courses-ms",

@@ -9,7 +9,19 @@ services:
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
+      - frontend
       - gateway
+    networks:
+      - campus-net
+
+  frontend:
+    build:
+      context: ../campus-hub-frontend
+      args:
+        VITE_API_URL: /api/v1
+    container_name: campus-hub-frontend
+    expose:
+      - "80"
     networks:
       - campus-net
 
