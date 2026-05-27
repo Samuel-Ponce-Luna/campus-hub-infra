@@ -1,0 +1,206 @@
+name: campus-hub
+
+services:
+  edge-proxy:
+    image: nginx:1.27-alpine
+    container_name: campus-hub-edge-proxy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - gateway
+    networks:
+      - campus-net
+
+  gateway:
+    build:
+      context: ../campus-hub-gateway
+    container_name: campus-hub-gateway
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-change-me-for-compose}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+      STUDENTS_HOST: students-ms
+      STUDENTS_PORT: 3011
+      COURSES_HOST: courses-ms
+      COURSES_PORT: 3012
+      ENROLLMENTS_HOST: enrollments-ms
+      ENROLLMENTS_PORT: 3013
+    ports:
+      - "3000:3000"
+    depends_on:
+      - students-ms
+      - courses-ms
+      - enrollments-ms
+    networks:
+      - campus-net
+
+  students-ms:
+    build:
+      context: ../campus-hub-students-ms
+    container_name: campus-hub-students-ms
+    environment:
+      NODE_ENV: production
+      STUDENTS_HOST: 0.0.0.0
+      STUDENTS_PORT: 3011
+      DB_HOST: students-db
+      DB_PORT: 5432
+      DB_USER: ${STUDENTS_DB_USER:-students_user}
+      DB_PASSWORD: ${STUDENTS_DB_PASSWORD:-students_password}
+      DB_NAME: ${STUDENTS_DB_NAME:-students_db}
+      DB_SYNCHRONIZE: "true"
+    expose:
+      - "3011"
+    depends_on:
+      students-db:
+        condition: service_healthy
+    networks:
+      - campus-net
+
+  students-db:
+    image: postgres:16-alpine
+    container_name: campus-hub-students-db
+    environment:
+      POSTGRES_USER: ${STUDENTS_DB_USER:-students_user}
+      POSTGRES_PASSWORD: ${STUDENTS_DB_PASSWORD:-students_password}
+      POSTGRES_DB: ${STUDENTS_DB_NAME:-students_db}
+    ports:
+      - "5433:5432"
+    volumes:
+      - students-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${STUDENTS_DB_USER:-students_user} -d ${STUDENTS_DB_NAME:-students_db}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campus-net
+
+  courses-ms:
+    build:
+      context: ../campus-hub-courses-ms
+    container_name: campus-hub-courses-ms
+    environment:
+      NODE_ENV: production
+      COURSES_HOST: 0.0.0.0
+      COURSES_PORT: 3012
+      DB_HOST: courses-db
+      DB_PORT: 5432
+      DB_USER: ${COURSES_DB_USER:-courses_user}
+      DB_PASSWORD: ${COURSES_DB_PASSWORD:-courses_password}
+      DB_NAME: ${COURSES_DB_NAME:-courses_db}
+      DB_SYNCHRONIZE: "true"
+    expose:
+      - "3012"
+    depends_on:
+      courses-db:
+        condition: service_healthy
+    networks:
+      - campus-net
+
+  courses-db:
+    image: postgres:16-alpine
+    container_name: campus-hub-courses-db
+    environment:
+      POSTGRES_USER: ${COURSES_DB_USER:-courses_user}
+      POSTGRES_PASSWORD: ${COURSES_DB_PASSWORD:-courses_password}
+      POSTGRES_DB: ${COURSES_DB_NAME:-courses_db}
+    ports:
+      - "5434:5432"
+    volumes:
+      - courses-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${COURSES_DB_USER:-courses_user} -d ${COURSES_DB_NAME:-courses_db}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campus-net
+
+  enrollments-ms:
+    build:
+      context: ../campus-hub-enrollments-ms
+    container_name: campus-hub-enrollments-ms
+    environment:
+      NODE_ENV: production
+      ENROLLMENTS_HOST: 0.0.0.0
+      ENROLLMENTS_PORT: 3013
+      DB_HOST: enrollments-db
+      DB_PORT: 5432
+      DB_USER: ${ENROLLMENTS_DB_USER:-enrollments_user}
+      DB_PASSWORD: ${ENROLLMENTS_DB_PASSWORD:-enrollments_password}
+      DB_NAME: ${ENROLLMENTS_DB_NAME:-enrollments_db}
+      DB_SYNCHRONIZE: "true"
+    expose:
+      - "3013"
+    depends_on:
+      enrollments-db:
+        condition: service_healthy
+    networks:
+      - campus-net
+
+  enrollments-db:
+    image: postgres:16-alpine
+    container_name: campus-hub-enrollments-db
+    environment:
+      POSTGRES_USER: ${ENROLLMENTS_DB_USER:-enrollments_user}
+      POSTGRES_PASSWORD: ${ENROLLMENTS_DB_PASSWORD:-enrollments_password}
+      POSTGRES_DB: ${ENROLLMENTS_DB_NAME:-enrollments_db}
+    ports:
+      - "5435:5432"
+    volumes:
+      - enrollments-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${ENROLLMENTS_DB_USER:-enrollments_user} -d ${ENROLLMENTS_DB_NAME:-enrollments_db}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campus-net
+
+  adminer:
+    image: adminer:4.8.1
+    container_name: campus-hub-adminer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - students-db
+      - courses-db
+      - enrollments-db
+    networks:
+      - campus-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: campus-hub-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - campus-net
+
+networks:
+  campus-net:
+    driver: bridge
+
+volumes:
+  students-data:
+  courses-data:
+  enrollments-data:
+  redis-data:
