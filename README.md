@@ -91,6 +91,12 @@ La entrega esta pensada como cinco repositorios independientes:
 4. `campus-hub-enrollments-ms`
 5. `campus-hub-infra`
 
+Si tienes GitHub CLI autenticado y la organizacion creada, puedes publicar todos con:
+
+```powershell
+.\scripts\publish-repos.ps1 -Organization nombre-de-tu-organizacion -Visibility public
+```
+
 ## Comandos utiles
 
 ```bash
